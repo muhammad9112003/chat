@@ -5,6 +5,14 @@
     <meta charset="UTF-8">
     <title>Chat App</title>
     <style>
+        #login {
+            display: block;
+        }
+
+        #chat {
+            display: none;
+        }
+
         #messages {
             list-style: none;
             padding: 0;
@@ -14,22 +22,64 @@
             padding: 5px;
             border-bottom: 1px solid #ddd;
         }
+
+        #users {
+            border: 1px solid #ccc;
+            padding: 5px;
+            margin-bottom: 10px;
+        }
     </style>
 </head>
 
 <body>
-    <ul id="messages"></ul>
-    <form id="form">
-        <input id="input" autocomplete="off" placeholder="write your msg here" /><button>Send</button>
-    </form>
+
+    <!-- صفحة تسجيل الدخول -->
+    <div id="login">
+        <h2>Login</h2>
+        <form id="loginForm">
+            <input type="text" id="name" placeholder="Name" required />
+            <input type="text" id="phone" placeholder="Phone" required />
+            <button type="submit">Enter Chat</button>
+        </form>
+    </div>
+
+    <!-- صفحة الدردشة -->
+    <div id="chat">
+        <h2>Chat Room</h2>
+        <div id="users"><strong>Online Users:</strong> <span id="userList"></span></div>
+        <ul id="messages"></ul>
+        <form id="form">
+            <input id="input" autocomplete="off" placeholder="Write your msg here" /><button>Send</button>
+        </form>
+    </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const socket = io();
+
+        const loginDiv = document.getElementById("login");
+        const chatDiv = document.getElementById("chat");
+        const loginForm = document.getElementById("loginForm");
+        const nameInput = document.getElementById("name");
+        const phoneInput = document.getElementById("phone");
+
         const form = document.getElementById("form");
         const input = document.getElementById("input");
         const messages = document.getElementById("messages");
+        const userList = document.getElementById("userList");
 
+        let currentUser = null;
+
+        // تسجيل الدخول
+        loginForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            currentUser = { name: nameInput.value, phone: phoneInput.value };
+            socket.emit("login", currentUser);
+            loginDiv.style.display = "none";
+            chatDiv.style.display = "block";
+        });
+
+        // إرسال رسالة
         form.addEventListener("submit", (e) => {
             e.preventDefault();
             if (input.value) {
@@ -38,12 +88,19 @@
             }
         });
 
-        socket.on("chat message", (msg) => {
+        // استقبال رسالة
+        socket.on("chat message", (data) => {
             const li = document.createElement("li");
-            li.textContent = msg;
+            li.textContent = `${data.name}: ${data.msg}`;
             messages.appendChild(li);
         });
+
+        // تحديث قائمة المستخدمين المتصلين
+        socket.on("update users", (users) => {
+            userList.textContent = users.map(u => u.name).join(", ");
+        });
     </script>
+
 </body>
 
 </html>
