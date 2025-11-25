@@ -18,6 +18,8 @@
             display: flex;
             gap: 1rem;
             animation: fadeIn 1s ease-in-out;
+            flex-wrap: wrap;
+            /* عشان يكون ريسبونسف */
         }
 
         @keyframes fadeIn {
@@ -33,7 +35,7 @@
         }
 
         .users {
-            flex: 1;
+            flex: 1 1 200px;
             background: white;
             padding: 1rem;
             border-radius: 1rem;
@@ -43,7 +45,7 @@
         }
 
         .chat-box {
-            flex: 3;
+            flex: 3 1 500px;
             display: flex;
             flex-direction: column;
             background: white;
@@ -66,6 +68,9 @@
             border-radius: 0.5rem;
             margin-bottom: 0.5rem;
             animation: slideIn 0.5s ease forwards;
+            color: white;
+            max-width: 70%;
+            word-wrap: break-word;
         }
 
         @keyframes slideIn {
@@ -81,12 +86,10 @@
         }
 
         .message-own {
-            background: #d1e7dd;
             align-self: flex-end;
         }
 
         .message-other {
-            background: #f8d7da;
             align-self: flex-start;
         }
 
@@ -97,6 +100,19 @@
         #form {
             display: flex;
             gap: 0.5rem;
+        }
+
+        /* Media Query عشان الموبايل */
+        @media (max-width: 768px) {
+            .chat-container {
+                flex-direction: column;
+            }
+
+            .users,
+            .chat-box {
+                width: 100%;
+                height: 50vh;
+            }
         }
     </style>
 </head>
@@ -126,12 +142,21 @@
         const userList = document.getElementById('userList');
 
         let currentUser = JSON.parse(localStorage.getItem('chatUser'));
-        if (!currentUser) window.location.href = 'login.html'; // لو حد دخل الصفحة بدون تسجيل دخول
+        if (!currentUser) window.location.href = 'login.html';
 
-        // إرسال بيانات تسجيل الدخول للسيرفر
         socket.emit('login', currentUser);
 
-        // إرسال رسالة
+        // دالة لتحويل الاسم لتدرج لوني ثابت
+        function stringToGradient(name) {
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const h1 = Math.abs(hash % 360);
+            const h2 = (h1 + 60) % 360;
+            return `linear-gradient(135deg, hsl(${h1}, 70%, 50%), hsl(${h2}, 70%, 50%))`;
+        }
+
         form.addEventListener('submit', (e) => {
             e.preventDefault();
             if (input.value) {
@@ -140,22 +165,22 @@
             }
         });
 
-        // استقبال الرسائل
         socket.on('chat message', (data) => {
             const li = document.createElement('li');
             li.textContent = `${data.name}: ${data.msg}`;
+            li.style.backgroundImage = stringToGradient(data.name); // تدرج لوني
             li.classList.add(data.name === currentUser.name ? 'message-own' : 'message-other');
             messages.appendChild(li);
             messages.scrollTop = messages.scrollHeight;
         });
 
-        // تحديث قائمة المستخدمين المتصلين
         socket.on('update users', (users) => {
             userList.innerHTML = '';
             users.forEach(u => {
                 const li = document.createElement('li');
-                li.className = 'list-group-item';
+                li.className = 'list-group-item text-white';
                 li.textContent = u.name;
+                li.style.backgroundImage = stringToGradient(u.name); // تدرج لوني
                 userList.appendChild(li);
             });
         });
